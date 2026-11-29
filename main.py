@@ -1,19 +1,68 @@
 from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 import security
 import models
 import schemas
-from database import engine, get_db
+from database import get_db
 
-# Create all tables in PostgreSQL (only the ones that don't exist yet)
-#לא צריך את זה כיון שמיגרציות אחראיות מעכשיו על מבנה הטבלאות
-# models.Base.metadata.create_all(bind=engine)
+# The tables structure is managed by alembic migrations (no create_all here)
 app = FastAPI(title="Tasks API")
+
+# auto_error=False -> we decide ourselves what to return when there is no token (401)
+bearer_scheme = HTTPBearer(auto_error=False)
+
+ALL_ROLES = ("admin", "secretary", "user")
 
 
 # ============================================================
-#                          USERS
+#                  AUTH HELPERS (who is asking? allowed?)
+# ============================================================
+
+def get_current_user(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        db: Session = Depends(get_db),
+) -> models.User:
+    """Authentication: is there a valid token, and does the user exist? Otherwise 401."""
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    payload = security.decode_access_token(credentials.credentials)
+    if not payload or "sub" not in payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    user = db.get(models.User, int(payload["sub"]))
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+
+def require_role(*allowed_roles: str):
+    """Authorization: is the user's role one of the allowed ones? Otherwise 403."""
+
+    def role_checker(current_user: models.User = Depends(get_current_user)) -> models.User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(status_code=403, detail="Not enough permissions")
+        return current_user
+
+    return role_checker
+
+
+def check_user_access(user_id: int, current_user: models.User):
+    """A regular user may only touch his own user data."""
+    if current_user.role == "user" and user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+
+
+def check_task_access(task: models.Task, current_user: models.User):
+    """A regular user may only touch his own tasks."""
+    if current_user.role == "user" and task.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+
+
+# ============================================================
+#                     REGISTER / LOGIN (public)
 # ============================================================
 
 @app.post("/register", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
@@ -26,6 +75,7 @@ def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
         name=data.name,
         email=data.email,
         password_hash=security.hash_password(data.password),
+        role="user",  # registration always gives the "user" role
     )
     db.add(user)
     db.commit()
@@ -33,13 +83,35 @@ def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
     return user
 
 
+@app.post("/login", response_model=schemas.Token)
+def login(data: schemas.UserLogin, db: Session = Depends(get_db)):
+    user = db.scalar(select(models.User).where(models.User.email == data.email))
+    if not user or not user.password_hash or not security.verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    access_token = security.create_access_token(data={"sub": str(user.id)})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+# ============================================================
+#                          USERS
+# ============================================================
+
 @app.get("/users", response_model=list[schemas.UserResponse])
-def list_users(db: Session = Depends(get_db)):
+def list_users(
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
+    if current_user.role == "user":
+        return [current_user]  # a regular user sees only himself
     return db.scalars(select(models.User)).all()
 
 
 @app.get("/users/{user_id}", response_model=schemas.UserResponse)
-def get_user(user_id: int, db: Session = Depends(get_db)):
+def get_user(
+        user_id: int,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
+    check_user_access(user_id, current_user)
     user = db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -47,12 +119,21 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
 
 
 @app.put("/users/{user_id}", response_model=schemas.UserResponse)
-def update_user(user_id: int, data: schemas.UserUpdate, db: Session = Depends(get_db)):
+def update_user(
+        user_id: int,
+        data: schemas.UserUpdate,
+        current_user: models.User = Depends(require_role("admin", "user")),
+        db: Session = Depends(get_db)):
+    check_user_access(user_id, current_user)
     user = db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
     changes = data.model_dump(exclude_unset=True)
+
+    # Only an admin may change roles (nobody can promote himself)
+    if current_user.role != "admin":
+        changes.pop("role", None)
 
     # If the email is being changed, make sure nobody else already uses it
     if "email" in changes:
@@ -74,7 +155,10 @@ def update_user(user_id: int, data: schemas.UserUpdate, db: Session = Depends(ge
 
 
 @app.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, db: Session = Depends(get_db)):
+def delete_user(
+        user_id: int,
+        current_user: models.User = Depends(require_role("admin")),
+        db: Session = Depends(get_db)):
     user = db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -89,7 +173,11 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/users/{user_id}/tasks", response_model=list[schemas.TaskResponse])
-def get_user_tasks(user_id: int, db: Session = Depends(get_db)):
+def get_user_tasks(
+        user_id: int,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
+    check_user_access(user_id, current_user)
     user = db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -98,10 +186,14 @@ def get_user_tasks(user_id: int, db: Session = Depends(get_db)):
 
 # ============================================================
 #                         PROJECTS
+#  Projects have no owner, so: everyone can read, only admin can change
 # ============================================================
 
 @app.post("/projects", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
-def create_project(data: schemas.ProjectCreate, db: Session = Depends(get_db)):
+def create_project(
+        data: schemas.ProjectCreate,
+        current_user: models.User = Depends(require_role("admin")),
+        db: Session = Depends(get_db)):
     project = models.Project(**data.model_dump())
     db.add(project)
     db.commit()
@@ -110,12 +202,17 @@ def create_project(data: schemas.ProjectCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/projects", response_model=list[schemas.ProjectResponse])
-def list_projects(db: Session = Depends(get_db)):
+def list_projects(
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
     return db.scalars(select(models.Project)).all()
 
 
 @app.get("/projects/{project_id}", response_model=schemas.ProjectResponse)
-def get_project(project_id: int, db: Session = Depends(get_db)):
+def get_project(
+        project_id: int,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
     project = db.get(models.Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -123,7 +220,11 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
 
 
 @app.put("/projects/{project_id}", response_model=schemas.ProjectResponse)
-def update_project(project_id: int, data: schemas.ProjectUpdate, db: Session = Depends(get_db)):
+def update_project(
+        project_id: int,
+        data: schemas.ProjectUpdate,
+        current_user: models.User = Depends(require_role("admin")),
+        db: Session = Depends(get_db)):
     project = db.get(models.Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -137,7 +238,10 @@ def update_project(project_id: int, data: schemas.ProjectUpdate, db: Session = D
 
 
 @app.delete("/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_project(project_id: int, db: Session = Depends(get_db)):
+def delete_project(
+        project_id: int,
+        current_user: models.User = Depends(require_role("admin")),
+        db: Session = Depends(get_db)):
     project = db.get(models.Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -151,11 +255,18 @@ def delete_project(project_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/projects/{project_id}/tasks", response_model=list[schemas.TaskResponse])
-def get_project_tasks(project_id: int, db: Session = Depends(get_db)):
+def get_project_tasks(
+        project_id: int,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
     project = db.get(models.Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    return db.scalars(select(models.Task).where(models.Task.project_id == project_id)).all()
+
+    query = select(models.Task).where(models.Task.project_id == project_id)
+    if current_user.role == "user":
+        query = query.where(models.Task.user_id == current_user.id)
+    return db.scalars(query).all()
 
 
 # ============================================================
@@ -163,7 +274,14 @@ def get_project_tasks(project_id: int, db: Session = Depends(get_db)):
 # ============================================================
 
 @app.post("/tasks", response_model=schemas.TaskResponse, status_code=status.HTTP_201_CREATED)
-def create_task(data: schemas.TaskCreate, db: Session = Depends(get_db)):
+def create_task(
+        data: schemas.TaskCreate,
+        current_user: models.User = Depends(require_role("admin", "user")),
+        db: Session = Depends(get_db)):
+    # A regular user always creates tasks for himself (decide this BEFORE validating)
+    if current_user.role == "user":
+        data.user_id = current_user.id
+
     # The task must belong to an existing user and an existing project
     if not db.get(models.User, data.user_id):
         raise HTTPException(status_code=404, detail="User not found")
@@ -179,12 +297,12 @@ def create_task(data: schemas.TaskCreate, db: Session = Depends(get_db)):
 
 @app.get("/tasks", response_model=list[schemas.TaskResponse])
 def list_tasks(
-    task_status: str | None = None,
-    priority: int | None = None,
-    user_id: int | None = None,
-    project_id: int | None = None,
-    db: Session = Depends(get_db),
-):
+        task_status: str | None = None,
+        priority: int | None = None,
+        user_id: int | None = None,
+        project_id: int | None = None,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
     query = select(models.Task)
 
     if task_status is not None:
@@ -196,24 +314,42 @@ def list_tasks(
     if project_id is not None:
         query = query.where(models.Task.project_id == project_id)
 
+    # A regular user sees only his own tasks
+    if current_user.role == "user":
+        query = query.where(models.Task.user_id == current_user.id)
+
     return db.scalars(query).all()
 
 
 @app.get("/tasks/{task_id}", response_model=schemas.TaskResponse)
-def get_task(task_id: int, db: Session = Depends(get_db)):
+def get_task(
+        task_id: int,
+        current_user: models.User = Depends(require_role(*ALL_ROLES)),
+        db: Session = Depends(get_db)):
     task = db.get(models.Task, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    check_task_access(task, current_user)
     return task
 
 
 @app.put("/tasks/{task_id}", response_model=schemas.TaskResponse)
-def update_task(task_id: int, data: schemas.TaskUpdate, db: Session = Depends(get_db)):
+def update_task(
+        task_id: int,
+        data: schemas.TaskUpdate,
+        current_user: models.User = Depends(require_role("admin", "user")),
+        db: Session = Depends(get_db)):
     task = db.get(models.Task, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    check_task_access(task, current_user)
 
-    for field, value in data.model_dump(exclude_unset=True).items():
+    changes = data.model_dump(exclude_unset=True)
+    # A regular user must not hand his task over to someone else
+    if current_user.role == "user":
+        changes.pop("user_id", None)
+
+    for field, value in changes.items():
         setattr(task, field, value)
 
     db.commit()
@@ -222,10 +358,14 @@ def update_task(task_id: int, data: schemas.TaskUpdate, db: Session = Depends(ge
 
 
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id: int, db: Session = Depends(get_db)):
+def delete_task(
+        task_id: int,
+        current_user: models.User = Depends(require_role("admin", "user")),
+        db: Session = Depends(get_db)):
     task = db.get(models.Task, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    check_task_access(task, current_user)
 
     db.delete(task)
     db.commit()
