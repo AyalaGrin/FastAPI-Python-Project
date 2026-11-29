@@ -25,8 +25,8 @@ API לניהול משתמשים, פרויקטים ומשימות, שנבנה ב-
 ### 1. הורדת הפרויקט
 
 ```bash
-git clone <כתובת הריפו>
-cd <שם התיקייה>
+git clone https://github.com/AyalaGrin/FastAPI-Python-Project.git
+cd FastAPI-Python-Project
 ```
 
 ### 2. סביבה וירטואלית והתקנת ספריות
