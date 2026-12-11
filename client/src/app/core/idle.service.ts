@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { IDLE_TIMEOUT_MS, IDLE_WARNING_MS } from './config';
 
@@ -13,8 +13,6 @@ const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'wheel',
  */
 @Injectable({ providedIn: 'root' })
 export class IdleService {
-  private readonly auth = inject(AuthService);
-
   /** Seconds until logout - only while in the warning window (last minute), otherwise null */
   readonly secondsLeft = signal<number | null>(null);
 
@@ -28,6 +26,8 @@ export class IdleService {
       localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
     }
   };
+
+  constructor(private auth: AuthService) {}
 
   start(): void {
     if (this.timer) return;

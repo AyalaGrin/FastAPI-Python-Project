@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
@@ -17,15 +17,13 @@ interface ProjectForm {
   templateUrl: './projects.html',
 })
 export class ProjectsPage {
-  private readonly api = inject(ApiService);
-
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly saving = signal(false);
   readonly form = signal<ProjectForm | null>(null);
 
-  constructor() {
+  constructor(private api: ApiService) {
     this.api.getProjects().subscribe({
       next: (projects) => {
         this.projects.set(projects);

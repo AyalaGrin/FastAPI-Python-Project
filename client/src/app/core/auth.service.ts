@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
@@ -13,9 +13,6 @@ export type LogoutReason = 'idle' | 'expired';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
-
   private readonly _user = signal<CurrentUser | null>(this.userFromStorage());
   /** The logged-in user (read from the access token), or null */
   readonly user = this._user.asReadonly();
@@ -24,7 +21,10 @@ export class AuthService {
   /** A refresh that is already running - so parallel requests share one /refresh call */
   private refreshInProgress$: Observable<string> | null = null;
 
-  constructor() {
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+  ) {
     // Logged out (or in) in another tab -> keep this tab in sync
     window.addEventListener('storage', (event) => {
       if (event.key !== null && event.key !== ACCESS_KEY && event.key !== REFRESH_KEY) return;

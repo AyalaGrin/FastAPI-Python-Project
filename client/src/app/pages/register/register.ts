@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -10,14 +10,16 @@ import { errorMessage } from '../../core/api.service';
   templateUrl: './register.html',
 })
 export class RegisterPage {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-
   name = '';
   email = '';
   password = '';
   readonly loading = signal(false);
   readonly error = signal('');
+
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+  ) {}
 
   submit(): void {
     this.error.set('');

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,15 +17,20 @@ const REASON_MESSAGES: Record<string, string> = {
   templateUrl: './login.html',
 })
 export class LoginPage {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-
   email = '';
   password = '';
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly info = REASON_MESSAGES[this.route.snapshot.queryParamMap.get('reason') ?? ''] ?? '';
+  readonly info: string;
+
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private route: ActivatedRoute,
+  ) {
+    // message from the page that sent us here (idle logout / expired session / registered)
+    this.info = REASON_MESSAGES[this.route.snapshot.queryParamMap.get('reason') ?? ''] ?? '';
+  }
 
   submit(): void {
     this.error.set('');

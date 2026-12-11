@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ApiService, errorMessage } from '../../core/api.service';
@@ -12,9 +12,6 @@ import { ROLE_LABELS, Role, User } from '../../core/models';
   templateUrl: './users.html',
 })
 export class UsersPage {
-  private readonly api = inject(ApiService);
-  protected readonly auth = inject(AuthService);
-
   readonly roleLabels = ROLE_LABELS;
   readonly roles = Object.keys(ROLE_LABELS) as Role[];
 
@@ -22,7 +19,10 @@ export class UsersPage {
   readonly loading = signal(true);
   readonly error = signal('');
 
-  constructor() {
+  constructor(
+    private api: ApiService,
+    protected auth: AuthService,
+  ) {
     this.api.getUsers().subscribe({
       next: (users) => {
         this.users.set(users);

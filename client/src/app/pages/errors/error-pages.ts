@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 /** 404 - the address does not exist */
@@ -47,8 +47,7 @@ export class ForbiddenPage {}
 export class UnauthorizedPage {
   readonly seconds = signal(5);
 
-  constructor() {
-    const router = inject(Router);
+  constructor(router: Router, destroyRef: DestroyRef) {
     const timer = setInterval(() => {
       this.seconds.update((s) => s - 1);
       if (this.seconds() <= 0) {
@@ -56,6 +55,6 @@ export class UnauthorizedPage {
         router.navigate(['/login'], { queryParams: { reason: 'expired' } });
       }
     }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    destroyRef.onDestroy(() => clearInterval(timer));
   }
 }

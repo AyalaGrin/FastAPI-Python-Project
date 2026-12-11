@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -23,9 +23,6 @@ interface TaskForm {
   templateUrl: './tasks.html',
 })
 export class TasksPage {
-  private readonly api = inject(ApiService);
-  protected readonly auth = inject(AuthService);
-
   readonly statuses = TASK_STATUSES;
   readonly priorities = [1, 2, 3, 4, 5];
 
@@ -40,9 +37,7 @@ export class TasksPage {
   readonly form = signal<TaskForm | null>(null);
 
   readonly statusFilter = signal('');
-  readonly projectFilter = signal<number | null>(
-    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('project')) || null,
-  );
+  readonly projectFilter = signal<number | null>(null);
 
   readonly filteredTasks = computed(() =>
     this.tasks().filter(
@@ -52,7 +47,13 @@ export class TasksPage {
     ),
   );
 
-  constructor() {
+  constructor(
+    private api: ApiService,
+    protected auth: AuthService,
+    route: ActivatedRoute,
+  ) {
+    // /tasks?project=3 -> open already filtered by that project
+    this.projectFilter.set(Number(route.snapshot.queryParamMap.get('project')) || null);
     this.load();
   }
 

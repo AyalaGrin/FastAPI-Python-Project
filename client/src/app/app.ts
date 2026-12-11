@@ -1,4 +1,4 @@
-import { Component, effect, inject, untracked } from '@angular/core';
+import { Component, effect, untracked } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { HasRoleDirective } from './core/has-role.directive';
@@ -12,11 +12,12 @@ import { ROLE_LABELS } from './core/models';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly auth = inject(AuthService);
-  protected readonly idle = inject(IdleService);
   protected readonly roleLabels = ROLE_LABELS;
 
-  constructor() {
+  constructor(
+    protected auth: AuthService,
+    protected idle: IdleService,
+  ) {
     // Watch for inactivity only while someone is logged in
     effect(() => {
       const loggedIn = this.auth.isLoggedIn();

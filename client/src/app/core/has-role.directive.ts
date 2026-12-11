@@ -1,4 +1,4 @@
-import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from '@angular/core';
+import { Directive, TemplateRef, ViewContainerRef, effect, input } from '@angular/core';
 import { AuthService } from './auth.service';
 import { Role } from './models';
 
@@ -9,15 +9,15 @@ import { Role } from './models';
  */
 @Directive({ selector: '[appHasRole]' })
 export class HasRoleDirective {
-  private readonly templateRef = inject(TemplateRef);
-  private readonly viewContainer = inject(ViewContainerRef);
-  private readonly auth = inject(AuthService);
-
   readonly appHasRole = input.required<Role | Role[]>();
 
   private shown = false;
 
-  constructor() {
+  constructor(
+    private templateRef: TemplateRef<unknown>,
+    private viewContainer: ViewContainerRef,
+    private auth: AuthService,
+  ) {
     // Re-evaluated automatically when the user (token) changes
     effect(() => {
       const value = this.appHasRole();

@@ -1,30 +1,30 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/auth.guards';
+import { AuthGuard, GuestGuard, RoleGuard } from './core/auth.guards';
 import { ForbiddenPage, NotFoundPage, UnauthorizedPage } from './pages/errors/error-pages';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'tasks' },
 
   // public
-  { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage) },
+  { path: 'login', canActivate: [GuestGuard], loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage) },
   {
     path: 'register',
-    canActivate: [guestGuard],
+    canActivate: [GuestGuard],
     loadComponent: () => import('./pages/register/register').then((m) => m.RegisterPage),
   },
 
   // logged-in users
-  { path: 'tasks', canActivate: [authGuard], loadComponent: () => import('./pages/tasks/tasks').then((m) => m.TasksPage) },
+  { path: 'tasks', canActivate: [AuthGuard], loadComponent: () => import('./pages/tasks/tasks').then((m) => m.TasksPage) },
   {
     path: 'projects',
-    canActivate: [authGuard],
+    canActivate: [AuthGuard],
     loadComponent: () => import('./pages/projects/projects').then((m) => m.ProjectsPage),
   },
 
   // by role (a regular user gets the 403 page)
   {
     path: 'users',
-    canActivate: [roleGuard],
+    canActivate: [RoleGuard],
     data: { roles: ['admin', 'secretary'] },
     loadComponent: () => import('./pages/users/users').then((m) => m.UsersPage),
   },

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from './config';
@@ -8,10 +8,10 @@ export type TaskCreate = Pick<Task, 'title' | 'description' | 'status' | 'priori
 export type TaskUpdate = Partial<Pick<Task, 'title' | 'description' | 'status' | 'priority'>>;
 export type ProjectData = Pick<Project, 'name' | 'description'>;
 
-/** All the calls to the server. The JWT is added by authInterceptor. */
+/** All the calls to the server. The JWT is added by AuthInterceptor. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  private readonly http = inject(HttpClient);
+  constructor(private http: HttpClient) {}
 
   // ---------- tasks ----------
   getTasks(): Observable<Task[]> {
