@@ -1,0 +1,130 @@
+<div class="page-header">
+  <h1>משימות</h1>
+  <!-- Only roles that may create tasks get the button -->
+  <button *appHasRole="['admin', 'user']" class="btn btn-primary" (click)="openCreate()">+ משימה חדשה</button>
+</div>
+
+@if (auth.hasRole('secretary')) {
+  <div class="alert alert-info">מצב צפייה בלבד - אין לך הרשאת עריכה.</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (form(); as f) {
+  <form class="card form-card" (ngSubmit)="save()" #tf="ngForm">
+    <h2>{{ f.id ? 'עריכת משימה' : 'משימה חדשה' }}</h2>
+    <div class="form-grid">
+      <label>
+        כותרת
+        <input name="title" [(ngModel)]="f.title" required maxlength="200" />
+      </label>
+      <label>
+        סטטוס
+        <select name="status" [(ngModel)]="f.status">
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        עדיפות
+        <select name="priority" [(ngModel)]="f.priority">
+          @for (p of priorities; track p) {
+            <option [ngValue]="p">{{ p }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        פרויקט
+        <select name="project_id" [(ngModel)]="f.project_id" required [disabled]="!!f.id">
+          @for (p of projects(); track p.id) {
+            <option [ngValue]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+      <!-- Only an admin may assign a task to another user -->
+      <label *appHasRole="'admin'">
+        משתמש
+        <select name="user_id" [(ngModel)]="f.user_id" required [disabled]="!!f.id">
+          @for (u of users(); track u.id) {
+            <option [ngValue]="u.id">{{ u.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="full">
+        תיאור
+        <textarea name="description" [(ngModel)]="f.description" rows="3" maxlength="1000"></textarea>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="tf.invalid || saving()">שמירה</button>
+      <button class="btn" type="button" (click)="closeForm()">ביטול</button>
+    </div>
+  </form>
+}
+
+<div class="filters">
+  <label>
+    סטטוס
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="">הכל</option>
+      @for (s of statuses; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    פרויקט
+    <select [ngModel]="projectFilter()" (ngModelChange)="projectFilter.set($event)">
+      <option [ngValue]="null">הכל</option>
+      @for (p of projects(); track p.id) {
+        <option [ngValue]="p.id">{{ p.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (loading()) {
+  <p class="muted">טוען...</p>
+} @else {
+  <table class="table">
+    <thead>
+      <tr>
+        <th>כותרת</th>
+        <th>סטטוס</th>
+        <th>עדיפות</th>
+        <th>פרויקט</th>
+        <th>משתמש</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (t of filteredTasks(); track t.id) {
+        <tr>
+          <td>
+            <strong>{{ t.title }}</strong>
+            @if (t.description) {
+              <div class="muted small">{{ t.description }}</div>
+            }
+          </td>
+          <td><span class="badge status-{{ t.status }}">{{ statusLabel(t.status) }}</span></td>
+          <td>{{ t.priority }}</td>
+          <td>{{ projectName(t.project_id) }}</td>
+          <td>{{ userName(t.user_id) }}</td>
+          <td class="actions">
+            <!-- Edit / delete only if this user may change THIS task -->
+            @if (auth.canEditTask(t)) {
+              <button class="btn btn-small" (click)="openEdit(t)">עריכה</button>
+              <button class="btn btn-small btn-danger" (click)="remove(t)">מחיקה</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6" class="muted center">אין משימות להצגה</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

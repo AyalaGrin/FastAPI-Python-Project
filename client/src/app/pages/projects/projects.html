@@ -1,0 +1,51 @@
+<div class="page-header">
+  <h1>פרויקטים</h1>
+  <button *appHasRole="'admin'" class="btn btn-primary" (click)="openCreate()">+ פרויקט חדש</button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (form(); as f) {
+  <form class="card form-card" (ngSubmit)="save()" #pf="ngForm">
+    <h2>{{ f.id ? 'עריכת פרויקט' : 'פרויקט חדש' }}</h2>
+    <div class="form-grid">
+      <label>
+        שם
+        <input name="name" [(ngModel)]="f.name" required maxlength="100" />
+      </label>
+      <label class="full">
+        תיאור
+        <textarea name="description" [(ngModel)]="f.description" rows="3" maxlength="500"></textarea>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="pf.invalid || saving()">שמירה</button>
+      <button class="btn" type="button" (click)="closeForm()">ביטול</button>
+    </div>
+  </form>
+}
+
+@if (loading()) {
+  <p class="muted">טוען...</p>
+} @else {
+  <div class="cards">
+    @for (p of projects(); track p.id) {
+      <div class="card">
+        <h3>{{ p.name }}</h3>
+        <p class="muted">{{ p.description || 'ללא תיאור' }}</p>
+        <div class="actions">
+          <a class="btn btn-small" routerLink="/tasks" [queryParams]="{ project: p.id }">משימות</a>
+          <!-- Projects can be changed only by an admin -->
+          <ng-container *appHasRole="'admin'">
+            <button class="btn btn-small" (click)="openEdit(p)">עריכה</button>
+            <button class="btn btn-small btn-danger" (click)="remove(p)">מחיקה</button>
+          </ng-container>
+        </div>
+      </div>
+    } @empty {
+      <p class="muted">אין פרויקטים עדיין.</p>
+    }
+  </div>
+}

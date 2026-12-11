@@ -1,0 +1,51 @@
+<div class="page-header">
+  <h1>משתמשים</h1>
+</div>
+
+@if (!auth.canManageUsers()) {
+  <div class="alert alert-info">מצב צפייה בלבד - רק מנהל/ת יכול/ה לשנות משתמשים.</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <p class="muted">טוען...</p>
+} @else {
+  <table class="table">
+    <thead>
+      <tr>
+        <th>שם</th>
+        <th>אימייל</th>
+        <th>תפקיד</th>
+        <th>נוצר</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of users(); track u.id) {
+        <tr>
+          <td>{{ u.name }} @if (isMe(u)) { <span class="muted small">(אני)</span> }</td>
+          <td dir="ltr" class="ltr-cell">{{ u.email }}</td>
+          <td>
+            @if (auth.canManageUsers() && !isMe(u)) {
+              <select [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)">
+                @for (r of roles; track r) {
+                  <option [value]="r">{{ roleLabels[r] }}</option>
+                }
+              </select>
+            } @else {
+              <span class="badge role-{{ u.role }}">{{ roleLabels[u.role] }}</span>
+            }
+          </td>
+          <td>{{ u.created_at | date: 'dd/MM/yyyy' }}</td>
+          <td class="actions">
+            @if (auth.canManageUsers() && !isMe(u)) {
+              <button class="btn btn-small btn-danger" (click)="remove(u)">מחיקה</button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
