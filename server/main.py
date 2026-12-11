@@ -1,4 +1,6 @@
+import os
 from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,6 +11,16 @@ from database import get_db
 
 # The tables structure is managed by alembic migrations (no create_all here)
 app = FastAPI(title="Tasks API")
+
+# Allow the Angular client (another origin) to call the API from the browser
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in CORS_ORIGINS if o.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # auto_error=False -> we decide ourselves what to return when there is no token (401)
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -61,6 +73,16 @@ def check_task_access(task: models.Task, current_user: models.User):
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
 
+def issue_tokens(user: models.User) -> dict:
+    """The client reads role/name from the token to decide what to show (edit buttons etc.)."""
+    claims = {"sub": str(user.id), "role": user.role, "name": user.name}
+    return {
+        "access_token": security.create_access_token(claims),
+        "refresh_token": security.create_refresh_token({"sub": str(user.id)}),
+        "token_type": "bearer",
+    }
+
+
 # ============================================================
 #                     REGISTER / LOGIN (public)
 # ============================================================
@@ -89,8 +111,26 @@ def login(data: schemas.UserLogin, db: Session = Depends(get_db)):
     if not user or not user.password_hash or not security.verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    access_token = security.create_access_token(data={"sub": str(user.id)})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return issue_tokens(user)
+
+
+@app.post("/refresh", response_model=schemas.Token)
+def refresh(data: schemas.RefreshRequest, db: Session = Depends(get_db)):
+    """Exchange a valid refresh token for a new pair of tokens (rotation)."""
+    payload = security.decode_token(data.refresh_token, "refresh")
+    if not payload or "sub" not in payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+
+    # Read the user again, so a changed role / deleted user is reflected in the new token
+    user = db.get(models.User, int(payload["sub"]))
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return issue_tokens(user)
+
+
+@app.get("/me", response_model=schemas.UserResponse)
+def me(current_user: models.User = Depends(get_current_user)):
+    return current_user
 
 
 # ============================================================

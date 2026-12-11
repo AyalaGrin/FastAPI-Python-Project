@@ -9,3 +9,15 @@ GET http://127.0.0.1:8000/hello/User
 Accept: application/json
 
 ###
+
+### Login -> returns access_token + refresh_token
+POST http://127.0.0.1:8000/login
+Content-Type: application/json
+
+{"email": "admin@test.com", "password": "Admin1234"}
+
+### Refresh -> new pair of tokens
+POST http://127.0.0.1:8000/refresh
+Content-Type: application/json
+
+{"refresh_token": "PASTE_REFRESH_TOKEN_HERE"}
