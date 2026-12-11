@@ -1,0 +1,30 @@
+<div class="auth-page">
+  <form class="card auth-card" (ngSubmit)="submit()" #f="ngForm">
+    <h1>הרשמה</h1>
+
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    <label>
+      שם
+      <input name="name" [(ngModel)]="name" required />
+    </label>
+
+    <label>
+      אימייל
+      <input type="email" name="email" [(ngModel)]="email" required email dir="ltr" />
+    </label>
+
+    <label>
+      סיסמה (8 תווים לפחות)
+      <input type="password" name="password" [(ngModel)]="password" required minlength="8" maxlength="72" dir="ltr" />
+    </label>
+
+    <button class="btn btn-primary" type="submit" [disabled]="f.invalid || loading()">
+      {{ loading() ? 'נרשם...' : 'הרשמה' }}
+    </button>
+
+    <p class="muted center">כבר רשום? <a routerLink="/login">לכניסה</a></p>
+  </form>
+</div>

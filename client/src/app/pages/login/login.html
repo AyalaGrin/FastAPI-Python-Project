@@ -1,0 +1,28 @@
+<div class="auth-page">
+  <form class="card auth-card" (ngSubmit)="submit()" #f="ngForm">
+    <h1>כניסה למערכת</h1>
+
+    @if (info) {
+      <div class="alert alert-info">{{ info }}</div>
+    }
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    <label>
+      אימייל
+      <input type="email" name="email" [(ngModel)]="email" required email autocomplete="username" dir="ltr" />
+    </label>
+
+    <label>
+      סיסמה
+      <input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" dir="ltr" />
+    </label>
+
+    <button class="btn btn-primary" type="submit" [disabled]="f.invalid || loading()">
+      {{ loading() ? 'מתחבר...' : 'כניסה' }}
+    </button>
+
+    <p class="muted center">אין לך חשבון? <a routerLink="/register">להרשמה</a></p>
+  </form>
+</div>
