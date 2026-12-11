@@ -12,11 +12,12 @@ const REASON_MESSAGES: Record<string, string> = {
 };
 
 @Component({
-  selector: 'app-login',
   imports: [FormsModule, RouterLink],
+  selector: 'app-login',
+  styleUrl: './login.css',
   templateUrl: './login.html',
 })
-export class LoginPage {
+export class Login {
   email = '';
   password = '';
   readonly loading = signal(false);

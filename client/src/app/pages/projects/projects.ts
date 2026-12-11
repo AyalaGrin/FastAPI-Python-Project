@@ -12,11 +12,12 @@ interface ProjectForm {
 }
 
 @Component({
-  selector: 'app-projects',
   imports: [FormsModule, RouterLink, HasRoleDirective],
+  selector: 'app-projects',
+  styleUrl: './projects.css',
   templateUrl: './projects.html',
 })
-export class ProjectsPage {
+export class Projects {
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');

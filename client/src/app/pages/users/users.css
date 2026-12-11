@@ -1,0 +1,4 @@
+/* email column is LTR text inside an RTL table */
+.ltr-cell {
+  text-align: right;
+}

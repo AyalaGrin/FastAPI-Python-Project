@@ -294,4 +294,5 @@ npm start          # http://localhost:4200
 | `src/app/core/has-role.directive.ts` | `*appHasRole` - הצגת אלמנט רק לתפקידים מסוימים |
 | `src/app/core/idle.service.ts` | יציאה אוטומטית אחרי 15 דקות ללא פעילות |
 | `src/app/core/api.service.ts` | כל הקריאות לשרת |
-| `src/app/pages/` | הדפים: login, register, tasks, projects, users, errors |
+| `src/app/pages/` | הדפים, כל אחד בתיקייה משלו (`.ts` + `.html` + `.css`): login, register, tasks, projects, users, not-found, forbidden, unauthorized |
+| `src/styles.css` | עיצוב משותף לכל האפליקציה. עיצוב ייחודי לדף נמצא בקובץ ה-`.css` שלו |

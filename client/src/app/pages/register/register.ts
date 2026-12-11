@@ -5,11 +5,12 @@ import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/api.service';
 
 @Component({
-  selector: 'app-register',
   imports: [FormsModule, RouterLink],
+  selector: 'app-register',
+  styleUrl: './register.css',
   templateUrl: './register.html',
 })
-export class RegisterPage {
+export class Register {
   name = '';
   email = '';
   password = '';

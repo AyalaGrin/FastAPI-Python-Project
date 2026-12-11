@@ -18,11 +18,12 @@ interface TaskForm {
 }
 
 @Component({
-  selector: 'app-tasks',
   imports: [FormsModule, HasRoleDirective],
+  selector: 'app-tasks',
+  styleUrl: './tasks.css',
   templateUrl: './tasks.html',
 })
-export class TasksPage {
+export class Tasks {
   readonly statuses = TASK_STATUSES;
   readonly priorities = [1, 2, 3, 4, 5];
 

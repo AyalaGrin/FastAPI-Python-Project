@@ -1,3 +1,5 @@
+/* Global styles shared by all the pages. Page-specific styles live in each component's .css file. */
+
 :root {
   --primary: #3b5bdb;
   --primary-dark: #2c3e8f;
@@ -38,9 +40,6 @@ h3 {
 }
 .center {
   text-align: center;
-}
-.ltr-cell {
-  text-align: right;
 }
 
 /* ---------- buttons ---------- */
@@ -88,12 +87,6 @@ h3 {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 20px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
 }
 
 label {
@@ -144,12 +137,6 @@ textarea:focus {
 td.actions {
   margin: 0;
   justify-content: flex-end;
-}
-
-.filters {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 14px;
 }
 
 .page-header {

@@ -7,11 +7,12 @@ import { ROLE_LABELS, Role, User } from '../../core/models';
 
 /** Route allowed for admin + secretary. Only admin sees the edit controls. */
 @Component({
-  selector: 'app-users',
   imports: [FormsModule, DatePipe],
+  selector: 'app-users',
+  styleUrl: './users.css',
   templateUrl: './users.html',
 })
-export class UsersPage {
+export class Users {
   readonly roleLabels = ROLE_LABELS;
   readonly roles = Object.keys(ROLE_LABELS) as Role[];
 

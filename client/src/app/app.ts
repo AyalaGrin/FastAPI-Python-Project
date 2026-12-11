@@ -6,10 +6,10 @@ import { IdleService } from './core/idle.service';
 import { ROLE_LABELS } from './core/models';
 
 @Component({
-  selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, HasRoleDirective],
-  templateUrl: './app.html',
+  selector: 'app-root',
   styleUrl: './app.css',
+  templateUrl: './app.html',
 })
 export class App {
   protected readonly roleLabels = ROLE_LABELS;

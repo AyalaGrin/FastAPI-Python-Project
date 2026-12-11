@@ -1,0 +1,6 @@
+<div class="error-page">
+  <div class="error-code">401</div>
+  <h1>נדרשת התחברות</h1>
+  <p class="muted">תוקף ההתחברות פג או שלא התחברת. מעבר לדף הכניסה בעוד {{ seconds() }} שניות...</p>
+  <a class="btn btn-primary" routerLink="/login" [queryParams]="{ reason: 'expired' }">לדף הכניסה</a>
+</div>
