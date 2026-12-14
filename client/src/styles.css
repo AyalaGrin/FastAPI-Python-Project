@@ -1,4 +1,4 @@
-/* Global styles shared by all the pages. Page-specific styles live in each component's .css file. */
+/* עיצוב כללי שמשותף לכל הדפים. עיצוב ייחודי לדף נמצא בקובץ ה-.css של הקומפוננטה שלו. */
 
 :root {
   --primary: #3b5bdb;

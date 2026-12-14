@@ -29,7 +29,7 @@ export class Login {
     private router: Router,
     private route: ActivatedRoute,
   ) {
-    // message from the page that sent us here (idle logout / expired session / registered)
+    // הודעה מהדף ששלח אותנו לכאן (ניתוק בגלל חוסר פעילות / התחברות שפגה / הרשמה הצליחה)
     this.info = REASON_MESSAGES[this.route.snapshot.queryParamMap.get('reason') ?? ''] ?? '';
   }
 
@@ -45,7 +45,7 @@ export class Login {
     });
   }
 
-  /** Only internal paths - never redirect to another site */
+  /** רק כתובות פנימיות - אף פעם לא מעבירים לאתר אחר */
   private safeReturnUrl(): string {
     const url = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
     return url.startsWith('/') && !url.startsWith('//') ? url : '/tasks';

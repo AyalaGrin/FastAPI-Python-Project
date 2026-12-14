@@ -1,8 +1,8 @@
-/** Base URL of the FastAPI server */
+/** הכתובת של שרת ה-FastAPI */
 export const API_URL = 'http://localhost:8000';
 
-/** Log the user out after this much time without any activity */
+/** אחרי כמה זמן ללא פעילות המשתמש מנותק */
 export const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 
-/** Show a warning this long before the idle logout */
+/** כמה זמן לפני הניתוק מוצגת אזהרה */
 export const IDLE_WARNING_MS = 60 * 1000;

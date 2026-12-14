@@ -1,4 +1,4 @@
-# Test your FastAPI endpoints
+# בדיקת ה-endpoints של FastAPI
 
 GET http://127.0.0.1:8000/
 Accept: application/json
@@ -10,13 +10,13 @@ Accept: application/json
 
 ###
 
-### Login -> returns access_token + refresh_token
+### Login - מחזיר access_token + refresh_token
 POST http://127.0.0.1:8000/login
 Content-Type: application/json
 
 {"email": "admin@test.com", "password": "Admin1234"}
 
-### Refresh -> new pair of tokens
+### Refresh - מחזיר זוג טוקנים חדש
 POST http://127.0.0.1:8000/refresh
 Content-Type: application/json
 

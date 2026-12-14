@@ -5,14 +5,14 @@ import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { API_URL } from './config';
 
-/** Endpoints that don't need (and must not trigger) a token refresh */
+/** כתובות שלא צריכות טוקן (ואסור שיפעילו רענון טוקן) */
 const PUBLIC_PATHS = ['/login', '/register', '/refresh'];
 
 /**
- * 1. Adds "Authorization: Bearer <access token>" to every API request.
- * 2. If the access token expired -> gets a new one with the refresh token first.
- * 3. If the server still answers 401 -> refresh once and retry; if that fails -> /unauthorized.
- * 4. 403 -> /forbidden.
+ * 1. מוסיף "Authorization: Bearer <access token>" לכל בקשה לשרת.
+ * 2. אם טוקן הגישה פג - קודם מקבל טוקן חדש בעזרת טוקן הרענון.
+ * 3. אם השרת בכל זאת מחזיר 401 - מרענן פעם אחת ושולח שוב; אם גם זה נכשל - מעבר ל-/unauthorized.
+ * 4. 403 - מעבר ל-/forbidden.
  */
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -28,7 +28,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
     const send = (token: string | null) => next.handle(this.withToken(req, token));
 
-    // Don't send a request we already know will fail - refresh first
+    // לא שולחים בקשה שברור שתיכשל - קודם מרעננים את הטוקן
     const token$ =
       this.auth.hasValidAccessToken() || !this.auth.hasValidRefreshToken()
         ? of(this.auth.getAccessToken())
@@ -44,7 +44,7 @@ export class AuthInterceptor implements HttpInterceptor {
             this.sessionExpired();
             return throwError(() => err);
           }
-          // Token rejected (e.g. expired just now) -> refresh once and retry the request
+          // הטוקן נדחה (למשל פג בדיוק עכשיו) - מרעננים פעם אחת ושולחים שוב את הבקשה
           return this.auth.refresh().pipe(
             switchMap(send),
             catchError((retryErr: unknown) => {

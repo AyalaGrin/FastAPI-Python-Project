@@ -8,7 +8,7 @@ export type TaskCreate = Pick<Task, 'title' | 'description' | 'status' | 'priori
 export type TaskUpdate = Partial<Pick<Task, 'title' | 'description' | 'status' | 'priority'>>;
 export type ProjectData = Pick<Project, 'name' | 'description'>;
 
-/** All the calls to the server. The JWT is added by AuthInterceptor. */
+/** כל הקריאות לשרת. את ה-JWT מוסיף ה-AuthInterceptor. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   constructor(private http: HttpClient) {}
@@ -53,7 +53,7 @@ export class ApiService {
   }
 }
 
-/** A readable message for the user from an HTTP error */
+/** הודעה ברורה למשתמש מתוך שגיאת HTTP */
 export function errorMessage(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) return 'השרת אינו זמין. ודאו שהשרת רץ בכתובת ' + API_URL;

@@ -7,7 +7,7 @@ import { Unauthorized } from './pages/unauthorized/unauthorized';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'tasks' },
 
-  // public
+  // דפים ציבוריים
   {
     path: 'login',
     canActivate: [GuestGuard],
@@ -19,7 +19,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
   },
 
-  // logged-in users
+  // משתמשים מחוברים
   {
     path: 'tasks',
     canActivate: [AuthGuard],
@@ -31,7 +31,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/projects/projects').then((m) => m.Projects),
   },
 
-  // by role (a regular user gets the 403 page)
+  // לפי תפקיד (משתמש רגיל יקבל את דף 403)
   {
     path: 'users',
     canActivate: [RoleGuard],
@@ -39,7 +39,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/users/users').then((m) => m.Users),
   },
 
-  // error pages
+  // דפי שגיאה
   { path: 'unauthorized', component: Unauthorized }, // 401
   { path: 'forbidden', component: Forbidden }, // 403
   { path: '**', component: NotFound }, // 404

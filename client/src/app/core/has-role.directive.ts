@@ -3,9 +3,9 @@ import { AuthService } from './auth.service';
 import { Role } from './models';
 
 /**
- * Renders the element only if the logged-in user has one of the given roles.
- * Usage:  <button *appHasRole="['admin']">Edit</button>
- * The element is not hidden with CSS - it is not created at all.
+ * מציג את האלמנט רק אם למשתמש המחובר יש אחד מהתפקידים שהועברו.
+ * שימוש:  <button *appHasRole="['admin']">Edit</button>
+ * האלמנט לא מוסתר עם CSS - הוא בכלל לא נוצר.
  */
 @Directive({ selector: '[appHasRole]' })
 export class HasRoleDirective {
@@ -18,7 +18,7 @@ export class HasRoleDirective {
     private viewContainer: ViewContainerRef,
     private auth: AuthService,
   ) {
-    // Re-evaluated automatically when the user (token) changes
+    // מחושב מחדש אוטומטית כשהמשתמש (הטוקן) משתנה
     effect(() => {
       const value = this.appHasRole();
       const allowed = this.auth.hasRole(...(Array.isArray(value) ? value : [value]));

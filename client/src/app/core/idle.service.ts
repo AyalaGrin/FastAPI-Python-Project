@@ -6,14 +6,14 @@ const LAST_ACTIVITY_KEY = 'last_activity';
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'wheel', 'touchstart'];
 
 /**
- * Logs the user out after 15 minutes without activity (mouse / keyboard / scroll / touch).
- * The last activity time is kept in localStorage, so:
- *  - activity in one tab keeps all the tabs alive
- *  - closing the browser and coming back after 15 minutes still logs out
+ * מנתק את המשתמש אחרי 15 דקות ללא פעילות (עכבר / מקלדת / גלילה / מגע).
+ * זמן הפעילות האחרונה נשמר ב-localStorage, ולכן:
+ *  - פעילות בלשונית אחת שומרת על כל הלשוניות מחוברות
+ *  - סגירת הדפדפן וחזרה אחרי 15 דקות עדיין מנתקת
  */
 @Injectable({ providedIn: 'root' })
 export class IdleService {
-  /** Seconds until logout - only while in the warning window (last minute), otherwise null */
+  /** שניות עד הניתוק - רק בזמן האזהרה (הדקה האחרונה), אחרת null */
   readonly secondsLeft = signal<number | null>(null);
 
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -22,7 +22,7 @@ export class IdleService {
   private readonly onActivity = () => {
     const now = Date.now();
     if (now - this.lastWrite > 1000) {
-      this.lastWrite = now; // don't write to storage on every mouse move
+      this.lastWrite = now; // לא כותבים ל-storage בכל תזוזת עכבר
       localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
     }
   };
@@ -45,7 +45,7 @@ export class IdleService {
     this.secondsLeft.set(null);
   }
 
-  /** "I'm still here" */
+  /** "אני עדיין כאן" */
   stayActive(): void {
     this.lastWrite = Date.now();
     localStorage.setItem(LAST_ACTIVITY_KEY, String(this.lastWrite));

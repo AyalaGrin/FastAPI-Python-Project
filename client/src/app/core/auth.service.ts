@@ -14,18 +14,18 @@ export type LogoutReason = 'idle' | 'expired';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly _user = signal<CurrentUser | null>(this.userFromStorage());
-  /** The logged-in user (read from the access token), or null */
+  /** המשתמש המחובר (נקרא מתוך טוקן הגישה), או null */
   readonly user = this._user.asReadonly();
   readonly isLoggedIn = computed(() => this._user() !== null);
 
-  /** A refresh that is already running - so parallel requests share one /refresh call */
+  /** רענון שכבר רץ - כך שבקשות במקביל חולקות קריאת /refresh אחת */
   private refreshInProgress$: Observable<string> | null = null;
 
   constructor(
     private http: HttpClient,
     private router: Router,
   ) {
-    // Logged out (or in) in another tab -> keep this tab in sync
+    // יציאה (או כניסה) בלשונית אחרת - מעדכנים גם את הלשונית הזו
     window.addEventListener('storage', (event) => {
       if (event.key !== null && event.key !== ACCESS_KEY && event.key !== REFRESH_KEY) return;
       const user = this.userFromStorage();
@@ -54,7 +54,7 @@ export class AuthService {
     this.router.navigate(['/login'], { queryParams: reason ? { reason } : {} });
   }
 
-  /** Removes the tokens without navigating anywhere */
+  /** מוחק את הטוקנים בלי לעבור דף */
   clearSession(): void {
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
@@ -75,14 +75,14 @@ export class AuthService {
     return isTokenValid(decodeJwt<TokenPayload>(localStorage.getItem(REFRESH_KEY)), 0);
   }
 
-  /** Is the session still usable? (the refresh token can still get us a new access token) */
+  /** האם ההתחברות עדיין בתוקף? (טוקן הרענון עדיין יכול להביא טוקן גישה חדש) */
   isAuthenticated(): boolean {
     if (this._user() && this.hasValidRefreshToken()) return true;
-    if (this._user()) this.clearSession(); // refresh token expired meanwhile
+    if (this._user()) this.clearSession(); // טוקן הרענון פג בינתיים
     return false;
   }
 
-  /** Gets a new access token using the refresh token. Emits the new access token. */
+  /** מקבל טוקן גישה חדש בעזרת טוקן הרענון, ומחזיר את טוקן הגישה החדש. */
   refresh(): Observable<string> {
     const refreshToken = localStorage.getItem(REFRESH_KEY);
     if (!refreshToken) {
@@ -95,7 +95,7 @@ export class AuthService {
           tap({
             next: (tokens) => this.saveTokens(tokens),
             error: (err: HttpErrorResponse) => {
-              if (err.status === 401) this.clearSession(); // refresh token rejected -> session is over
+              if (err.status === 401) this.clearSession(); // טוקן הרענון נדחה - ההתחברות הסתיימה
             },
           }),
           map((tokens) => tokens.access_token),
@@ -109,7 +109,7 @@ export class AuthService {
   private saveTokens(tokens: TokenResponse): void {
     localStorage.setItem(ACCESS_KEY, tokens.access_token);
     localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
-    this._user.set(this.userFromStorage()); // role may have changed on the server
+    this._user.set(this.userFromStorage()); // ייתכן שהתפקיד השתנה בשרת
   }
 
   private userFromStorage(): CurrentUser | null {
@@ -118,14 +118,14 @@ export class AuthService {
     return { id: Number(payload.sub), name: payload.name ?? '', role: payload.role };
   }
 
-  // ---------------- permissions (by the role in the token) ----------------
+  // ---------------- permissions (לפי התפקיד שבטוקן) ----------------
 
   hasRole(...roles: Role[]): boolean {
     const role = this._user()?.role;
     return !!role && roles.includes(role);
   }
 
-  /** Same rules as the server: admin - any task, user - only his own, secretary - read only */
+  /** אותם כללים כמו בשרת: מנהל - כל משימה, משתמש - רק שלו, מזכיר/ה - צפייה בלבד */
   canEditTask(task: Task): boolean {
     const user = this._user();
     if (!user) return false;

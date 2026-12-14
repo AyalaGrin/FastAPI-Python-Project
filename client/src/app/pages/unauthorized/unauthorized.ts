@@ -1,7 +1,7 @@
 import { Component, DestroyRef, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-/** 401 - not logged in / session expired. Goes to the login page automatically. */
+/** 401 - לא מחובר או שההתחברות פגה. עובר אוטומטית לדף הכניסה. */
 @Component({
   imports: [RouterLink],
   selector: 'app-unauthorized',

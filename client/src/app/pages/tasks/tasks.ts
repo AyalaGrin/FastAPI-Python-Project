@@ -34,7 +34,7 @@ export class Tasks {
   readonly error = signal('');
   readonly saving = signal(false);
 
-  /** The task being created / edited, or null when the form is closed */
+  /** המשימה שנוצרת / נערכת, או null כשהטופס סגור */
   readonly form = signal<TaskForm | null>(null);
 
   readonly statusFilter = signal('');
@@ -53,7 +53,7 @@ export class Tasks {
     protected auth: AuthService,
     route: ActivatedRoute,
   ) {
-    // /tasks?project=3 -> open already filtered by that project
+    // /tasks?project=3 - הדף נפתח כבר מסונן לפי הפרויקט הזה
     this.projectFilter.set(Number(route.snapshot.queryParamMap.get('project')) || null);
     this.load();
   }
@@ -120,7 +120,7 @@ export class Tasks {
       : this.api.createTask({
           ...base,
           project_id: f.project_id!,
-          // a regular user always creates for himself (the server enforces it too)
+          // משתמש רגיל תמיד יוצר משימה לעצמו (גם השרת אוכף את זה)
           user_id: this.auth.hasRole('admin') ? f.user_id! : this.auth.user()!.id,
         });
 

@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTr
 import { AuthService } from './auth.service';
 import { Role } from './models';
 
-/** Only logged-in users. Otherwise -> login page (and come back here afterwards) */
+/** רק משתמשים מחוברים. אחרת - מעבר לדף הכניסה (ואחרי הכניסה חוזרים לכאן) */
 @Injectable({ providedIn: 'root' })
 export class AuthGuard implements CanActivate {
   constructor(
@@ -18,7 +18,7 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-/** Only users whose role (from the token) is in route.data.roles. Otherwise -> 403 page */
+/** רק משתמשים שהתפקיד שלהם (מתוך הטוקן) נמצא ב-route.data.roles. אחרת - דף 403 */
 @Injectable({ providedIn: 'root' })
 export class RoleGuard implements CanActivate {
   constructor(
@@ -35,7 +35,7 @@ export class RoleGuard implements CanActivate {
   }
 }
 
-/** Login / register pages - a logged-in user is sent to the app */
+/** דפי כניסה והרשמה - משתמש שכבר מחובר מועבר לאפליקציה */
 @Injectable({ providedIn: 'root' })
 export class GuestGuard implements CanActivate {
   constructor(

@@ -9,10 +9,10 @@ import models
 import schemas
 from database import get_db
 
-# The tables structure is managed by alembic migrations (no create_all here)
+# מבנה הטבלאות מנוהל על ידי מיגרציות של alembic (לכן אין כאן create_all)
 app = FastAPI(title="Tasks API")
 
-# Allow the Angular client (another origin) to call the API from the browser
+# מאפשר לצד הלקוח (Angular, שרץ בכתובת אחרת) לפנות ל-API מהדפדפן
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200").split(",")
 app.add_middleware(
     CORSMiddleware,
@@ -22,21 +22,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# auto_error=False -> we decide ourselves what to return when there is no token (401)
+# auto_error=False - אנחנו מחליטים בעצמנו מה להחזיר כשאין טוקן (401)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 ALL_ROLES = ("admin", "secretary", "user")
 
 
 # ============================================================
-#                  AUTH HELPERS (who is asking? allowed?)
+#                  AUTH HELPERS (מי פונה? האם מותר לו?)
 # ============================================================
 
 def get_current_user(
         credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
         db: Session = Depends(get_db),
 ) -> models.User:
-    """Authentication: is there a valid token, and does the user exist? Otherwise 401."""
+    """אימות: האם יש טוקן תקין והמשתמש קיים? אחרת 401."""
     if credentials is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
@@ -51,7 +51,7 @@ def get_current_user(
 
 
 def require_role(*allowed_roles: str):
-    """Authorization: is the user's role one of the allowed ones? Otherwise 403."""
+    """הרשאה: האם התפקיד של המשתמש הוא אחד מהתפקידים המורשים? אחרת 403."""
 
     def role_checker(current_user: models.User = Depends(get_current_user)) -> models.User:
         if current_user.role not in allowed_roles:
@@ -62,19 +62,19 @@ def require_role(*allowed_roles: str):
 
 
 def check_user_access(user_id: int, current_user: models.User):
-    """A regular user may only touch his own user data."""
+    """משתמש רגיל רשאי לגשת רק לנתוני המשתמש שלו."""
     if current_user.role == "user" and user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
 
 def check_task_access(task: models.Task, current_user: models.User):
-    """A regular user may only touch his own tasks."""
+    """משתמש רגיל רשאי לגשת רק למשימות שלו."""
     if current_user.role == "user" and task.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
 
 def issue_tokens(user: models.User) -> dict:
-    """The client reads role/name from the token to decide what to show (edit buttons etc.)."""
+    """יוצר זוג טוקנים. צד הלקוח קורא מהטוקן את התפקיד והשם כדי להחליט מה להציג (כפתורי עריכה וכו')."""
     claims = {"sub": str(user.id), "role": user.role, "name": user.name}
     return {
         "access_token": security.create_access_token(claims),
@@ -84,7 +84,7 @@ def issue_tokens(user: models.User) -> dict:
 
 
 # ============================================================
-#                     REGISTER / LOGIN (public)
+#                     REGISTER / LOGIN (ציבורי)
 # ============================================================
 
 @app.post("/register", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
@@ -97,7 +97,7 @@ def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
         name=data.name,
         email=data.email,
         password_hash=security.hash_password(data.password),
-        role="user",  # registration always gives the "user" role
+        role="user",  # הרשמה תמיד נותנת את התפקיד "user"
     )
     db.add(user)
     db.commit()
@@ -116,12 +116,12 @@ def login(data: schemas.UserLogin, db: Session = Depends(get_db)):
 
 @app.post("/refresh", response_model=schemas.Token)
 def refresh(data: schemas.RefreshRequest, db: Session = Depends(get_db)):
-    """Exchange a valid refresh token for a new pair of tokens (rotation)."""
+    """מחליף טוקן רענון תקין בזוג טוקנים חדש (rotation)."""
     payload = security.decode_token(data.refresh_token, "refresh")
     if not payload or "sub" not in payload:
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
 
-    # Read the user again, so a changed role / deleted user is reflected in the new token
+    # קוראים שוב את המשתמש מהמסד, כדי ששינוי תפקיד או מחיקת משתמש יבואו לידי ביטוי בטוקן החדש
     user = db.get(models.User, int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
@@ -142,7 +142,7 @@ def list_users(
         current_user: models.User = Depends(require_role(*ALL_ROLES)),
         db: Session = Depends(get_db)):
     if current_user.role == "user":
-        return [current_user]  # a regular user sees only himself
+        return [current_user]  # משתמש רגיל רואה רק את עצמו
     return db.scalars(select(models.User)).all()
 
 
@@ -171,11 +171,11 @@ def update_user(
 
     changes = data.model_dump(exclude_unset=True)
 
-    # Only an admin may change roles (nobody can promote himself)
+    # רק מנהל יכול לשנות תפקידים (אף אחד לא יכול לקדם את עצמו)
     if current_user.role != "admin":
         changes.pop("role", None)
 
-    # If the email is being changed, make sure nobody else already uses it
+    # אם משנים אימייל, מוודאים שאף משתמש אחר לא משתמש בו כבר
     if "email" in changes:
         taken = db.scalar(
             select(models.User).where(
@@ -203,7 +203,7 @@ def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # PostgreSQL won't let us delete a user that still has tasks
+    # PostgreSQL לא יאפשר למחוק משתמש שעדיין יש לו משימות
     has_tasks = db.scalar(select(models.Task.id).where(models.Task.user_id == user_id).limit(1))
     if has_tasks:
         raise HTTPException(status_code=409, detail="User still has tasks. Delete or reassign them first")
@@ -226,7 +226,7 @@ def get_user_tasks(
 
 # ============================================================
 #                         PROJECTS
-#  Projects have no owner, so: everyone can read, only admin can change
+#  לפרויקטים אין בעלים, ולכן: כולם יכולים לקרוא, ורק מנהל יכול לשנות
 # ============================================================
 
 @app.post("/projects", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
@@ -318,11 +318,11 @@ def create_task(
         data: schemas.TaskCreate,
         current_user: models.User = Depends(require_role("admin", "user")),
         db: Session = Depends(get_db)):
-    # A regular user always creates tasks for himself (decide this BEFORE validating)
+    # משתמש רגיל תמיד יוצר משימות לעצמו (מחליטים על כך לפני הבדיקות)
     if current_user.role == "user":
         data.user_id = current_user.id
 
-    # The task must belong to an existing user and an existing project
+    # המשימה חייבת להיות שייכת למשתמש קיים ולפרויקט קיים
     if not db.get(models.User, data.user_id):
         raise HTTPException(status_code=404, detail="User not found")
     if not db.get(models.Project, data.project_id):
@@ -354,7 +354,7 @@ def list_tasks(
     if project_id is not None:
         query = query.where(models.Task.project_id == project_id)
 
-    # A regular user sees only his own tasks
+    # משתמש רגיל רואה רק את המשימות שלו
     if current_user.role == "user":
         query = query.where(models.Task.user_id == current_user.id)
 
@@ -385,7 +385,7 @@ def update_task(
     check_task_access(task, current_user)
 
     changes = data.model_dump(exclude_unset=True)
-    # A regular user must not hand his task over to someone else
+    # משתמש רגיל לא יכול להעביר את המשימה שלו למשתמש אחר
     if current_user.role == "user":
         changes.pop("user_id", None)
 

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** 403 - logged in, but the role is not allowed */
+/** 403 - המשתמש מחובר, אבל לתפקיד שלו אין הרשאה */
 @Component({
   imports: [RouterLink],
   selector: 'app-forbidden',

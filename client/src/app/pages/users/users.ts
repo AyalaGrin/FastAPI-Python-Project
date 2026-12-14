@@ -5,7 +5,7 @@ import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ROLE_LABELS, Role, User } from '../../core/models';
 
-/** Route allowed for admin + secretary. Only admin sees the edit controls. */
+/** הדף מותר למנהל ולמזכיר/ה. רק מנהל רואה את אפשרויות העריכה. */
 @Component({
   imports: [FormsModule, DatePipe],
   selector: 'app-users',

@@ -26,14 +26,14 @@ export interface Task {
   created_at: string;
 }
 
-/** Response of POST /login and POST /refresh */
+/** התשובה של POST /login ושל POST /refresh */
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
 }
 
-/** Claims the server puts inside the JWT */
+/** השדות שהשרת שם בתוך ה-JWT */
 export interface TokenPayload {
   sub: string;
   role?: Role;
@@ -42,7 +42,7 @@ export interface TokenPayload {
   type: 'access' | 'refresh';
 }
 
-/** The logged-in user, as read from the access token */
+/** המשתמש המחובר, כפי שנקרא מתוך טוקן הגישה */
 export interface CurrentUser {
   id: number;
   name: string;

@@ -37,7 +37,7 @@
         <p class="muted">{{ p.description || 'ללא תיאור' }}</p>
         <div class="actions">
           <a class="btn btn-small" routerLink="/tasks" [queryParams]="{ project: p.id }">משימות</a>
-          <!-- Projects can be changed only by an admin -->
+          <!-- רק מנהל יכול לשנות פרויקטים -->
           <ng-container *appHasRole="'admin'">
             <button class="btn btn-small" (click)="openEdit(p)">עריכה</button>
             <button class="btn btn-small btn-danger" (click)="remove(p)">מחיקה</button>

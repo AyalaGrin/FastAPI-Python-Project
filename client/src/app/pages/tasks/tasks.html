@@ -1,6 +1,6 @@
 <div class="page-header">
   <h1>משימות</h1>
-  <!-- Only roles that may create tasks get the button -->
+  <!-- רק תפקידים שמורשים ליצור משימות רואים את הכפתור -->
   <button *appHasRole="['admin', 'user']" class="btn btn-primary" (click)="openCreate()">+ משימה חדשה</button>
 </div>
 
@@ -43,7 +43,7 @@
           }
         </select>
       </label>
-      <!-- Only an admin may assign a task to another user -->
+      <!-- רק מנהל יכול לשייך משימה למשתמש אחר -->
       <label *appHasRole="'admin'">
         משתמש
         <select name="user_id" [(ngModel)]="f.user_id" required [disabled]="!!f.id">
@@ -113,7 +113,7 @@
           <td>{{ projectName(t.project_id) }}</td>
           <td>{{ userName(t.user_id) }}</td>
           <td class="actions">
-            <!-- Edit / delete only if this user may change THIS task -->
+            <!-- עריכה / מחיקה רק אם המשתמש רשאי לשנות את המשימה הזו -->
             @if (auth.canEditTask(t)) {
               <button class="btn btn-small" (click)="openEdit(t)">עריכה</button>
               <button class="btn btn-small btn-danger" (click)="remove(t)">מחיקה</button>

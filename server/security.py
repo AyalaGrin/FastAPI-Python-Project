@@ -32,18 +32,18 @@ def _create_token(data: dict, token_type: str, expires_delta: timedelta) -> str:
     to_encode = data.copy()
     to_encode.update({
         "exp": datetime.now(timezone.utc) + expires_delta,
-        "type": token_type,  # "access" or "refresh" - one can't be used as the other
+        "type": token_type,  # "access" או "refresh" - אי אפשר להשתמש באחד במקום השני
     })
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def create_access_token(data: dict) -> str:
-    """Short-lived token, sent with every request (Authorization: Bearer ...)."""
+    """טוקן גישה קצר מועד, נשלח עם כל בקשה (Authorization: Bearer ...)."""
     return _create_token(data, "access", timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
 
 
 def create_refresh_token(data: dict) -> str:
-    """Long-lived token, used only to get a new access token (POST /refresh)."""
+    """טוקן רענון ארוך מועד, משמש רק לקבלת טוקן גישה חדש (POST /refresh)."""
     return _create_token(data, "refresh", timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
 
 

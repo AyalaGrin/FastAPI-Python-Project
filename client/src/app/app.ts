@@ -18,7 +18,7 @@ export class App {
     protected auth: AuthService,
     protected idle: IdleService,
   ) {
-    // Watch for inactivity only while someone is logged in
+    // מעקב אחרי חוסר פעילות רק כשיש משתמש מחובר
     effect(() => {
       const loggedIn = this.auth.isLoggedIn();
       untracked(() => (loggedIn ? this.idle.start() : this.idle.stop()));

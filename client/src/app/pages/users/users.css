@@ -1,4 +1,4 @@
-/* email column is LTR text inside an RTL table */
+/* עמודת האימייל היא טקסט משמאל לימין בתוך טבלה מימין לשמאל */
 .ltr-cell {
   text-align: right;
 }
