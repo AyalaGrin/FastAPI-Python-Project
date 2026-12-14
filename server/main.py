@@ -39,8 +39,7 @@ def get_current_user(
     "אימות: האם יש טוקן תקין והמשתמש קיים? אחרת 401."
     if credentials is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
-
-    payload = security.decode_access_token(credentials.credentials)
+    payload = security.decode_token(credentials.credentials, "access")
     if not payload or "sub" not in payload:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
