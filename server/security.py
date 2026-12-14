@@ -38,12 +38,12 @@ def _create_token(data: dict, token_type: str, expires_delta: timedelta) -> str:
 
 
 def create_access_token(data: dict) -> str:
-    """טוקן גישה קצר מועד, נשלח עם כל בקשה (Authorization: Bearer ...)."""
+    "טוקן גישה קצר מועד, נשלח עם כל בקשה (Authorization: Bearer ...)."
     return _create_token(data, "access", timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
 
 
 def create_refresh_token(data: dict) -> str:
-    """טוקן רענון ארוך מועד, משמש רק לקבלת טוקן גישה חדש (POST /refresh)."""
+    "טוקן רענון ארוך מועד, משמש רק לקבלת טוקן גישה חדש (POST /refresh)."
     return _create_token(data, "refresh", timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
 
 
@@ -57,5 +57,4 @@ def decode_token(token: str, expected_type: str = "access") -> dict | None:
     return payload
 
 
-def decode_access_token(token: str) -> dict | None:
-    return decode_token(token, "access")
+

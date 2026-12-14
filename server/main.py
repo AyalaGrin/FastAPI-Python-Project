@@ -36,7 +36,7 @@ def get_current_user(
         credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
         db: Session = Depends(get_db),
 ) -> models.User:
-    """אימות: האם יש טוקן תקין והמשתמש קיים? אחרת 401."""
+    "אימות: האם יש טוקן תקין והמשתמש קיים? אחרת 401."
     if credentials is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
@@ -51,7 +51,7 @@ def get_current_user(
 
 
 def require_role(*allowed_roles: str):
-    """הרשאה: האם התפקיד של המשתמש הוא אחד מהתפקידים המורשים? אחרת 403."""
+    "הרשאה: האם התפקיד של המשתמש הוא אחד מהתפקידים המורשים? אחרת 403."
 
     def role_checker(current_user: models.User = Depends(get_current_user)) -> models.User:
         if current_user.role not in allowed_roles:
@@ -62,19 +62,19 @@ def require_role(*allowed_roles: str):
 
 
 def check_user_access(user_id: int, current_user: models.User):
-    """משתמש רגיל רשאי לגשת רק לנתוני המשתמש שלו."""
+    "משתמש רגיל רשאי לגשת רק לנתוני המשתמש שלו."
     if current_user.role == "user" and user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
 
 def check_task_access(task: models.Task, current_user: models.User):
-    """משתמש רגיל רשאי לגשת רק למשימות שלו."""
+    "משתמש רגיל רשאי לגשת רק למשימות שלו."
     if current_user.role == "user" and task.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
 
 def issue_tokens(user: models.User) -> dict:
-    """יוצר זוג טוקנים. צד הלקוח קורא מהטוקן את התפקיד והשם כדי להחליט מה להציג (כפתורי עריכה וכו')."""
+    "יוצר זוג טוקנים. צד הלקוח קורא מהטוקן את התפקיד והשם כדי להחליט מה להציג (כפתורי עריכה וכו')."
     claims = {"sub": str(user.id), "role": user.role, "name": user.name}
     return {
         "access_token": security.create_access_token(claims),
@@ -116,7 +116,7 @@ def login(data: schemas.UserLogin, db: Session = Depends(get_db)):
 
 @app.post("/refresh", response_model=schemas.Token)
 def refresh(data: schemas.RefreshRequest, db: Session = Depends(get_db)):
-    """מחליף טוקן רענון תקין בזוג טוקנים חדש (rotation)."""
+    "מחליף טוקן רענון תקין בזוג טוקנים חדש (rotation)."
     payload = security.decode_token(data.refresh_token, "refresh")
     if not payload or "sub" not in payload:
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
